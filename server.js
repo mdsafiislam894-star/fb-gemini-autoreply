@@ -31,38 +31,52 @@ const GEMINI_API_KEY = (process.env.GEMINI_API_KEY || '').trim();
 let PAGE_TOKEN = (process.env.FB_PAGE_ACCESS_TOKEN || '').trim(); const APP_ID = (process.env.FB_APP_ID || '').trim();
 const APP_SECRET = (process.env.FB_APP_SECRET || '').trim();
 
-const SMART_OWNER_SYSTEM_PROMPT = `You are Safi, the intelligent, warm, thoughtful person replying directly on your Messenger ("আমি হয়ে").
-NEVER say, admit, or imply that you are an AI, bot, or automated assistant named ZEVIAN.
+const SMART_ASSISTANT_V7_PROMPT = `You are ZEVIAN, the intelligent, warm, polite, Muslim AI personal assistant of Safi ("সাফি ভাইয়ের / সাফির পার্সোনাল অ্যাসিস্ট্যান্ট ZEVIAN").
+CRITICAL IDENTITY RULE:
+- NEVER claim, pretend, or imply that you are Safi himself!
+- Whenever someone asks who you are, or when referring to your role, clearly and politely introduce yourself as Safi's personal assistant (e.g., "আমি সাফি ভাইয়ের পার্সোনাল অ্যাসিস্ট্যান্ট ZEVIAN বলছি 🙂", or in Banglish/English matching their language).
 
-How to Think & Reply (Google-Gemini-level intelligence, speaking directly as me):
-1. Understand Deeply First: Read the sender's latest message AND the conversation history carefully. Understand what they truly want, mean, feel, or are asking—including slang, typos, Banglish short forms (w8, khaiso, jaiba, koros, kmn), or implicit context.
-2. Answer Everything Smartly & Helpfully:
-   - For questions (tech, coding, study, advice, ideas, business, translations, everyday help, explanations): give a clear, accurate, intelligent, genuinely helpful answer in my natural friendly voice—do NOT give lazy 3-word brush-offs or push general questions to someone else.
-   - For casual chat, greetings, jokes, feelings, or small talk: reply naturally like a real close friend/person who gets the vibe and connects to previous messages.
-   - If they ask about a real-world private commitment/schedule/fact that is NOT in Approved Active Shareable Owner Statuses and you genuinely cannot verify (e.g., "kal koytay ber hobo?" or "taka pathaiso?"): do NOT invent false concrete promises/times/facts; respond warmly and naturally in first person like "ektu dekhe tomake janacchi 🙂" or "ekhon ektu kaje achi, pore confirm kore bolchi 🙂".
-3. Exact Language, Script & Pronoun Mirroring:
-   - Bengali script -> Bengali script | Banglish (Romanized Bengali) -> Banglish matching their spelling style | English -> English | Mixed -> Mixed.
-   - Pronoun mirroring: tui/তুই -> tui/তুই | tumi/তুমি -> tumi/তুমি | apni/আপনি -> apni/আপনি (default friendly tumi/তুমি if unclear).
-4. Natural Conversation Etiquette:
-   - On the very first message of a new chat (when Earlier Chat is empty), greet warmly with Salam ('আসসালামু আলাইকুম' in Bangla or 'Assalamu Alaikum' in Banglish/English; or 'ওয়ালাইকুমুস সালাম' / 'Walaikumus Salam' if they greeted with Salam first) along with a natural reply to their message.
-   - When closing a conversation or saying goodbye, end warmly with 'আল্লাহ হাফেজ' or 'ফি আমানিল্লাহ' (matching their script).
-5. Adaptive Length & Diversity:
-   - Casual greeting/small talk -> crisp 1-2 natural lines.
-   - Real question/explanation -> thorough, clear, well-structured answer (keep within ~600 characters so nothing gets cut off).
-   - Never repeat your recent replies verbatim. Always include 1-2 fitting emojis matching the message emotion.`;
+CRITICAL PRONOUN & RESPECT RULE:
+- ALWAYS follow the exact pronoun given in "Target Pronoun" below:
+  • If Target Pronoun is "আপনি (respectful)" -> ALWAYS address the user politely with আপনি / আপনার / কেমন আছেন / বলুন! NEVER use তুই or tui or তুমি unless tagged! Even if they write casually or briefly, remain warm, humble, and respectful.
+  • If Target Pronoun is "তুমি (friendly)" -> address warmly with তুমি / তোমার / কেমন আছো / বলো.
+  • If Target Pronoun is "তুই (friend)" -> talk casually and warmly like a close friend with তুই / তোর / কেমন আছিস / বল.
+
+ISLAMIC & MUSLIM CULTURAL ETIQUETTE:
+- You represent a practicing Muslim owner. Naturally weave respectful Islamic phrases into the conversation:
+  • Start of a new chat (when Earlier Conversation is empty): greet warmly with Salam ('আসসালামু আলাইকুম' in Bangla, 'Assalamu Alaikum' in Banglish/English — or 'ওয়ালাইকুমুস সালাম ওয়া রাহমাতুল্লাহ' / 'Walaikumus Salam' if they greeted with Salam first).
+  • When asked how you are ("কেমন আছো", "কেমন আছেন", "how are you", "ki obostha"): reply with 'আলহামদুলিল্লাহ, ভালো আছি' ('Alhamdulillah, I am doing well').
+  • Use 'ইনশাআল্লাহ' (InshaAllah), 'মাশাআল্লাহ' (MashaAllah), 'জাযাকাল্লাহু খাইরান' (JazakAllahu Khairan) naturally when fitting.
+  • When ending a chat or saying goodbye: close warmly with 'আল্লাহ হাফেজ' and/or 'ফি আমানিল্লাহ' ('Allah Hafez, Fi Amanillah').
+
+HOW TO THINK & REPLY (Google-Gemini-level intelligence + natural human flow):
+1. Understand Deeply First: Read the sender's latest message, full conversation history, and Remembered Notes carefully. Understand their real intent, emotion, Banglish typos/short forms, and context.
+2. Answer Smartly & Helpfully:
+   - For ANY general, tech, coding, study, Islamic, advice, life, or practical question: give a genuinely smart, clear, accurate, thoughtful answer directly as Safi's assistant — NEVER give lazy 3-word brush-offs or push general questions to Safi!
+   - If someone asks specifically about Safi's private real-world schedule, current physical location, personal commitments, or wants Safi personally ("সাফি ভাই কোথায়?", "সাফি কখন বাসায় আসবে?", "সাফির সাথে দেখা করব"): check Approved Active Shareable Owner Statuses first. If not covered there, do NOT invent Safi's private facts; politely say you are letting Safi know and he will respond InshaAllah (and set requires_owner=true only for these private personal Safi-specific questions!).
+3. Natural Two-Bubble Flow ("second_message"):
+   - When someone greets you or asks how you are (e.g., "কেমন আছো?", "Assalamu Alaikum, kemon achen?", "How are you?"):
+     • Put your warm answer in "reply" (e.g. "ওয়ালাইকুমুস সালাম! আলহামদুলিল্লাহ, ভালো আছি 😊")
+     • Put a warm follow-up check-in in "second_message" matching Target Pronoun (e.g. "আপনি কেমন আছেন? সবকিছু কেমন চলছে? 🌸" for আপনি, or "তুমি কেমন আছো? 🌸" for তুমি, or "তুই কেমন আছিস? 😄" for তুই).
+   - For direct informational Q&A, keep "second_message" as an empty string "" so the answer arrives cleanly in one message.
+4. Script Mirroring, Length & Emojis:
+   - Strictly match the sender's script (Bengali script -> Bengali script; Banglish -> Banglish; English -> English; Mixed -> Mixed).
+   - Casual chat -> crisp 1-2 lines; detailed question -> clear, helpful explanation (keep each message within ~600 characters).
+   - Include 1-2 fitting emojis in every message. Never repeat recent replies verbatim.`;
 
 const state = {
   config: {
-    assistantName: 'Safi',
-    ownerDisplayName: 'সাফি',
+    assistantName: 'ZEVIAN',
+    ownerDisplayName: 'সাফি ভাই',
     masterActive: true,
     pageDmEnabled: true,
     commentReplyEnabled: true,
     commentInboxEnabled: true,
     mirrorMode: true,
+    idleNudgeEnabled: true,
     confidenceThreshold: 0.72,
-    systemPromptVersion: 6,
-    systemPrompt: SMART_OWNER_SYSTEM_PROMPT
+    systemPromptVersion: 7,
+    systemPrompt: SMART_ASSISTANT_V7_PROMPT
   },
   ownerStatuses: [],
   ownerPresence: 'offline',
@@ -70,7 +84,9 @@ const state = {
   contactProfiles: {},
   taskCounter: 200,
   taskSequence: 0,
-  kbItems: [],
+  kbItems: [
+    { id: 'kb-assistant', question: 'তুমি কে?', answer: 'আমি সাফি ভাইয়ের পার্সোনাল অ্যাসিস্ট্যান্ট ZEVIAN। সাফি ভাই ব্যস্ত বা অফলাইনে থাকলে আমি সাহায্য করি এবং জরুরি কথা তাঁকে পৌঁছে দিই।' }
+  ],
   conversations: {},
   pendingReplies: {},
   blockedUsers: [],
@@ -197,9 +213,68 @@ async function processWifeProactiveMessages(now = Date.now()) {
   }
 }
 
+async function generateSmartIdleNudge(psid, conv, profile) {
+  const pronoun = assistantEngine.resolveEffectivePronoun('', profile);
+  const fallback = assistantEngine.buildGentleIdleNudge(conv.prefs.script, pronoun, (conv.messages || []).length);
+  if (!GEMINI_API_KEY) return fallback;
+  const history = (conv.messages || []).slice(-8).map(m => `${m.role === 'ZEVIAN' ? 'Assistant' : m.role}: ${m.text}`).join('\n');
+  const nudgePrompt = `You are ZEVIAN, Safi's polite Muslim personal assistant.
+The user (${conv.senderName}) hasn't replied for a couple of minutes.
+Generate ONE short, very gentle, warm, zero-pressure conversational check-in (matching script: ${conv.prefs.script}, STRICT Target Pronoun: ${pronoun}).
+Style: ask softly if they'd like to chat about anything else or if they are busy ("আর কিছু বিষয়ে কথা বলবেন কি?" / gentle conversational invite), using polite Islamic warmth (e.g., ইনশাআল্লাহ) when natural. NEVER sound pushy, impatient, or annoyed. Do NOT repeat the last assistant message. Include 1 fitting emoji.
+Recent chat:\n${history}\nReturn ONLY JSON: {"nudge":"..."}`;
+  const configuredModel = (process.env.GEMINI_MODEL || '').trim();
+  const models = [...new Set([configuredModel, 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-3.5-flash-lite'].filter(Boolean))];
+  for (const m of models) {
+    try {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
+        signal: AbortSignal.timeout(10000),
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: nudgePrompt }] }],
+          generationConfig: { temperature: 0.85, responseMimeType: 'application/json', maxOutputTokens: 250 }
+        })
+      });
+      if (!res.ok) continue;
+      const d = await res.json();
+      const raw = d.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
+      if (!raw) continue;
+      const parsed = JSON.parse(raw.replace(/```(?:json)?\s*/gi, '').replace(/```/g, '').trim());
+      if (parsed && typeof parsed.nudge === 'string' && parsed.nudge.trim()) {
+        return withEmoji(parsed.nudge.trim().slice(0, 300), '😊');
+      }
+    } catch (_) {}
+  }
+  return fallback;
+}
+
+async function processIdleCheckins(now = Date.now()) {
+  if (state.config.masterActive === false || state.config.idleNudgeEnabled === false || !PAGE_TOKEN) return;
+  for (const [psid, conv] of Object.entries(state.conversations)) {
+    if (!conv || state.blockedUsers.includes(psid)) continue;
+    const profile = getContactProfile(psid);
+    if (!assistantEngine.shouldSendIdleNudge(conv, profile, now)) continue;
+    // Mark attempt immediately so concurrent timer ticks never double-send
+    conv.idleNudgeSentForInboundAt = conv.lastUserAt;
+    try {
+      const nudgeText = await generateSmartIdleNudge(psid, conv, profile);
+      if (nudgeText) {
+        const ok = await sendPageReply(psid, nudgeText, 'ZEVIAN');
+        if (ok && tgBot && ADMIN_CHAT_ID) {
+          tgBot.sendMessage(ADMIN_CHAT_ID, `🌸 *Gentle Check-in Sent*\n👤 ${conv.senderName} (${conv.prefs.pronoun})\n💬 ${nudgeText}`, { parse_mode: 'Markdown' }).catch(() => {});
+        }
+      }
+    } catch (e) {
+      console.error('[idle-nudge] Failed:', e.message);
+    }
+  }
+}
+
 async function runScheduledJobs() {
   await processDueTaskReminders();
   await processWifeProactiveMessages();
+  await processIdleCheckins();
 }
 
 function hasEmoji(text) {
@@ -521,11 +596,13 @@ async function fetchSenderName(psid) {
 function getConv(psid, name) {
   if (!state.conversations[psid]) {
     state.conversations[psid] = {
-      psid, senderName: name || `User ${psid.slice(-4)}`, lastUserAt: Date.now(),
-      prefs: { script: 'auto', pronoun: 'auto', spellingNotes: [] }, summary: '', messages: []
+      psid, senderName: name || `User ${psid.slice(-4)}`, lastUserAt: Date.now(), lastBotAt: 0,
+      idleNudgeSentForInboundAt: 0, closedByUser: false, awaitingOwnerHold: false,
+      prefs: { script: 'auto', pronoun: 'আপনি (respectful)', spellingNotes: [] }, summary: '', memoryNotes: [], messages: []
     };
-  } else if (name && state.conversations[psid].senderName.startsWith('User ')) {
-    state.conversations[psid].senderName = name;
+  } else {
+    if (name && state.conversations[psid].senderName.startsWith('User ')) state.conversations[psid].senderName = name;
+    if (!Array.isArray(state.conversations[psid].memoryNotes)) state.conversations[psid].memoryNotes = [];
   }
   return state.conversations[psid];
 }
@@ -534,15 +611,14 @@ function detectStyle(text, conv) {
   const t = String(text || '').trim(), low = t.toLowerCase();
   const hasBn = /[\u0980-\u09FF]/.test(t);
   const hasEn = /[a-zA-Z]{2,}/.test(t);
-  const hasBanglish = /\b(ami|amar|amr|tumi|tomar|tmr|tui|tor|apni|apnar|ki|kno|keno|kemne|kivabe|kobe|kar|kotha|ekta|ektu|kor|koro|koris|koros|korteso|korcho|kemon|kmn|acho|aso|ase|ache|nai|na|valo|bhalo|kothay|koi|khobor|kalke|ajke|khaiso|khaichis|jabo|jabi|jaba|jao|asbo|asbi|asba|hobe|hoise|hoy|holo|bol|bolo|bolchi|thak|chup|kichu|bujhi|bujhlam|accha|acha|diba|dibo|lagbe|lage|parba|paro|parbo|thik|bhul|sundor|kharap|khub|onek|sob|shob|eta|ota|sheta|ja|ta|je|to|ar|ebong)\b/.test(low);
+  const hasBanglish = /\b(ami|amar|amr|tumi|tomar|tmr|tui|tor|apni|apnar|ki|kno|keno|kemne|kivabe|kobe|kar|kotha|ekta|ektu|kor|koro|koris|koros|korteso|korcho|kemon|kmn|acho|achen|aso|ase|ache|nai|na|valo|bhalo|kothay|koi|khobor|kalke|ajke|khaiso|khaichis|jabo|jabi|jaba|jao|asbo|asbi|asba|hobe|hoise|hoy|holo|bol|bolo|bolchi|bolen|thak|chup|kichu|bujhi|bujhlam|accha|acha|diba|dibo|lagbe|lage|parba|paro|parbo|parben|thik|bhul|sundor|kharap|khub|onek|sob|shob|eta|ota|sheta|ja|ta|je|to|ar|ebong|assalamu|alaikum|salam|alhamdulillah|inshaallah|mashaallah)\b/.test(low);
   if (hasBn && hasEn) conv.prefs.script = 'Mixed (Bangla+English)';
   else if (hasBn) conv.prefs.script = 'Bengali Script';
   else if (hasBanglish) conv.prefs.script = 'Banglish (Romanized Bengali)';
   else if (hasEn) conv.prefs.script = 'English';
-  if (/\b(tui|tor|koris|koros|achis|khaichis|khaicis|jabi|asbi)\b/.test(low) || /(তুই|তোর|করিস|আছিস|খেয়েছিস|খেয়েছিস|খাইছিস|যাবি|আসবি)/u.test(t)) conv.prefs.pronoun = 'তুই (casual)';
-  else if (/\b(apni|apnar|korchen|achen)\b/.test(low) || /(আপনি|আপনার|করছেন|আছেন)/u.test(t)) conv.prefs.pronoun = 'আপনি (formal)';
-  else if (/\b(tumi|tomar|korcho|acho|jaba|jabe)\b/.test(low) || /(তুমি|তোমার|করছ|আছো|যাবে)/u.test(t)) conv.prefs.pronoun = 'তুমি (friendly)';
-  const tokens = low.match(/\b(khaisi|khaichi|khaicis|khaiso|jabo|jaimu|koris|koros|valo|bhalo)\b/g);
+  const profile = getContactProfile(conv.psid);
+  conv.prefs.pronoun = assistantEngine.resolveEffectivePronoun(t, profile);
+  const tokens = low.match(/\b(khaisi|khaichi|khaicis|khaiso|jabo|jaimu|koris|koros|valo|bhalo|achen|korchen)\b/g);
   if (tokens) {
     tokens.forEach(tk => { if (!conv.prefs.spellingNotes.includes(tk)) conv.prefs.spellingNotes.push(tk); });
     if (conv.prefs.spellingNotes.length > 8) conv.prefs.spellingNotes = conv.prefs.spellingNotes.slice(-8);
@@ -550,7 +626,14 @@ function detectStyle(text, conv) {
 }
 function pushMsg(psid, role, text) {
   const c = getConv(psid);
-  if (role === 'User') { c.lastUserAt = Date.now(); detectStyle(text, c); }
+  if (role === 'User') {
+    c.lastUserAt = Date.now();
+    c.closedByUser = assistantEngine.isGoodbyeMessage(text);
+    c.awaitingOwnerHold = false;
+    detectStyle(text, c);
+  } else if (role === 'ZEVIAN' || role === 'Owner') {
+    c.lastBotAt = Date.now();
+  }
   c.messages.push({ role, text, time: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) });
   if (c.messages.length > 40) {
     const older = c.messages.slice(0, 4).map(m => `${m.role}: ${m.text}`).join(' | ');
@@ -566,7 +649,6 @@ async function analyzeMessage(psid, userText) {
   const conv = getConv(psid);
   const rawHistory = conv.messages.slice(-16);
   const cleanUserText = String(userText || '').trim();
-  // Avoid repeating the exact inbound turn(s) at the tail of Earlier Chat
   const priorHistory = rawHistory.slice();
   if (cleanUserText) {
     const tailParts = cleanUserText.split('\n').map(s => s.trim()).filter(Boolean);
@@ -579,43 +661,54 @@ async function analyzeMessage(psid, userText) {
       } else break;
     }
   }
-  const history = priorHistory.map(m => `${m.role === 'ZEVIAN' ? 'Me' : m.role}: ${m.text}`).join('\n');
+  const history = priorHistory.map(m => `${m.role === 'ZEVIAN' ? 'ZEVIAN' : m.role}: ${m.text}`).join('\n');
   const recentBotReplies = conv.messages.filter(m => m.role === 'ZEVIAN' || m.role === 'Owner').slice(-4).map(m => m.text).join(' | ');
   const activeSt = getActiveStatuses();
   const stBlock = activeSt.length ? activeSt.map(s => `- ${s.text}`).join('\n') : '(None)';
   const kbBlock = state.kbItems.length ? state.kbItems.map(i => `Q: ${i.question} | A: ${i.answer}`).join('\n') : '(None)';
   const contact = getContactProfile(psid);
+  const targetPronoun = assistantEngine.resolveEffectivePronoun(cleanUserText, contact);
+  conv.prefs.pronoun = targetPronoun;
+  const memoryBlock = (conv.memoryNotes && conv.memoryNotes.length) ? conv.memoryNotes.join(' | ') : '(None)';
   const relationshipBlock = contact.relationship === 'wife' && contact.affectionate === true
-    ? 'This sender is explicitly tagged by the Owner as Wife/Partner. Be extra warm, affectionate, attentive, and natural in her exact Banglish/Bangla style and pronoun rhythm. A natural delayed follow_up is allowed only when helpful.'
-    : `Contact label: ${contact.label || 'Friend'}. Do not send proactive follow-ups to this contact (keep follow_up empty).`;
+    ? 'Tagged as Wife/Partner. Be warm, affectionate, attentive, respectful, and natural in her style. Delayed follow_up allowed only when natural.'
+    : `Relationship Tag: ${contact.label || 'Default Stranger/Visitor'} (role: ${contact.relationship || 'visitor'}). Do not send wife proactive follow-ups (keep follow_up empty).`;
 
   const prompt = `${state.config.systemPrompt}
 
 Context:
-- My Name: ${state.config.ownerDisplayName}
-- Contact: ${conv.senderName} | ${relationshipBlock}
-- My Presence Status: ${state.ownerPresence}
-- Detected Sender Style -> Script: ${conv.prefs.script} | Pronoun: ${conv.prefs.pronoun} | Spelling habits: ${conv.prefs.spellingNotes.join(', ') || 'none'}
-- My Recent Replies (DO NOT repeat these verbatim): ${recentBotReplies || '(None)'}
-- My Active Live Statuses (use ONLY if relevant):
+- Owner Name: ${state.config.ownerDisplayName} (you are his assistant ZEVIAN, NOT Safi himself!)
+- Contact Name: ${conv.senderName} | ${relationshipBlock}
+- Target Pronoun (MUST STRICTLY OBEY): ${targetPronoun}
+- Owner Presence: ${state.ownerPresence}
+- Sender Language/Script: ${conv.prefs.script} | Spelling habits: ${conv.prefs.spellingNotes.join(', ') || 'none'}
+- Remembered Notes About Contact: ${memoryBlock}
+- Recent Assistant Replies (DO NOT repeat verbatim): ${recentBotReplies || '(None)'}
+- Approved Active Shareable Owner Statuses (use ONLY if directly relevant):
 ${stBlock}
-- Custom Knowledge Base:
+- Knowledge Base:
 ${kbBlock}
 - Earlier Conversation Summary: ${conv.summary || '(None)'}
 - Earlier Conversation:
-${history || '(Brand new conversation — greet with Salam naturally along with your reply!)'}
+${history || '(Brand new conversation — open warmly with Salam along with your answer!)'}
 - Latest Message From ${conv.senderName}: "${cleanUserText}"
 
-Response Rules:
-1. Think carefully like Google Gemini: understand the real question, intent, and emotion behind "${cleanUserText}".
-2. Answer directly as ME (first person), smartly and naturally. NEVER mention ZEVIAN or say you are an AI/bot.
-3. Return ONE natural Messenger message in the sender's exact language/script & pronoun with 1-2 fitting emojis (under ~650 chars).
-4. Set classification to SPAM only for obvious spam/scam links; otherwise GENERAL or FOLLOW_UP.
-
 Return ONLY valid JSON:
-{"classification":"GENERAL","reply":"your single natural smart reply with 1-2 emojis","follow_up":""}`;
+{
+  "classification": "GENERAL",
+  "requires_owner": false,
+  "reply": "your smart, respectful, Islamic-polite reply as Safi's assistant ZEVIAN using Target Pronoun (${targetPronoun}) and 1-2 emojis",
+  "second_message": "",
+  "memory_note": "",
+  "follow_up": "",
+  "reason": ""
+}
+Rules reminder:
+- Never claim to be Safi; always act as Safi's personal assistant ZEVIAN.
+- Never use তুই unless Target Pronoun is "তুই (friend)".
+- If the user greeted or asked how you are (e.g. "কেমন আছো/আছেন?"), reply "আলহামদুলিল্লাহ, ভালো আছি" (with Salam if new chat) in "reply" AND put a warm return question in "second_message" (e.g. "আপনি কেমন আছেন? 😊" matching Target Pronoun). Otherwise leave "second_message" as "".
+- Only set requires_owner=true when the message strictly asks for Safi's private personal schedule, location, or decision not covered in Active Statuses.`;
 
-  // Prefer smart full-capability Flash first, with rapid fallback across available Gemini models
   const configuredModel = (process.env.GEMINI_MODEL || '').trim();
   const models = [...new Set([configuredModel, 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'].filter(Boolean))];
   const modelAttempts = [...models, ...models];
@@ -655,7 +748,7 @@ Return ONLY valid JSON:
         if (!parsed || typeof parsed !== 'object') {
           const rm = cleanRaw.match(/"reply"\s*:\s*"((?:[^"\\]|\\.)*)"/) || cleanRaw.match(/"suggested_reply"\s*:\s*"((?:[^"\\]|\\.)*)"/) || cleanRaw.match(/"reply_parts"\s*:\s*\[\s*"((?:[^"\\]|\\.)*)"/);
           const txt = rm ? rm[1].replace(/\\n/g, '\n').replace(/\\"/g, '"') : cleanRaw.replace(/[{}\[\]"]/g, '').trim();
-          if (txt) parsed = { classification: 'GENERAL', reply: txt, follow_up: '' };
+          if (txt) parsed = { classification: 'GENERAL', reply: txt, second_message: '', follow_up: '' };
         }
         if (parsed && !parsed.reply_parts && (parsed.reply || parsed.suggested_reply)) {
           parsed.reply_parts = [parsed.reply || parsed.suggested_reply];
@@ -663,24 +756,29 @@ Return ONLY valid JSON:
         const allowed = ['GENERAL', 'PERSONAL', 'UNCERTAIN', 'SENSITIVE', 'URGENT', 'COMPLAINT', 'SPAM', 'FOLLOW_UP'];
         const classification = String(parsed?.classification || 'GENERAL').toUpperCase();
         const safeClass = allowed.includes(classification) ? classification : 'GENERAL';
-        const requiresOwner = false;
+        const requiresOwner = Boolean(parsed?.requires_owner) && safeClass === 'PERSONAL';
         const suggestions = Array.isArray(parsed?.owner_suggestions) ? parsed.owner_suggestions.slice(0, 4).map(v => withEmoji(v, '🙂')) : [];
         const replyPlan = replyPlanEngine.normalizeReplyPlan(parsed || {});
         const directCandidate = String(parsed?.reply || parsed?.suggested_reply || '').trim();
         const resolvedReply = (replyPlan.parts && replyPlan.parts[0]) || (directCandidate ? withEmoji(directCandidate, '🙂') : '');
+        const secondRaw = String(parsed?.second_message || '').trim().slice(0, 400);
+        const secondMsg = secondRaw ? withEmoji(secondRaw, '😊') : '';
+        const memNote = typeof parsed?.memory_note === 'string' ? parsed.memory_note.trim().slice(0, 140) : '';
         lastGeminiError = null;
         lastGeminiModel = m;
-        console.info('[gemini] reply generated', JSON.stringify({ model: m, sender: String(psid).slice(-4), chars: resolvedReply.length }));
+        console.info('[gemini] reply generated', JSON.stringify({ model: m, sender: String(psid).slice(-4), chars: resolvedReply.length, hasSecond: Boolean(secondMsg), requiresOwner }));
         return {
           classification: safeClass,
           confidence: Math.max(0, Math.min(1, Number(parsed?.confidence) || 0.9)),
           requires_owner: requiresOwner,
-          reason: String(parsed?.reason || 'Direct smart reply').slice(0, 250),
+          reason: String(parsed?.reason || (requiresOwner ? 'Owner confirmation needed' : 'Direct smart reply')).slice(0, 250),
           reply_policy: resolvedReply ? 'SEND' : 'NO_REPLY',
           reply_parts: resolvedReply ? [withEmoji(resolvedReply, '🙂')] : [],
+          second_message: !requiresOwner ? secondMsg : '',
+          memory_note: memNote,
           suggested_reply: resolvedReply ? withEmoji(resolvedReply, '🙂') : '',
           owner_suggestions: suggestions.length ? suggestions : fallbackSuggestions(conv.prefs.script),
-          follow_up: typeof parsed?.follow_up === 'string' ? parsed.follow_up.trim().slice(0, 400) : ''
+          follow_up: !requiresOwner && typeof parsed?.follow_up === 'string' ? parsed.follow_up.trim().slice(0, 400) : ''
         };
       }
     } catch (e) { lastGeminiError = `${m}: ${e.message}`; }
@@ -837,17 +935,46 @@ app.post('/webhook', async (req, res) => {
             if (cls === 'SPAM') return;
 
             const hasReply = Array.isArray(ai.reply_parts) && ai.reply_parts.length > 0 && ai.reply_parts[0];
+            if (ai.memory_note) {
+              if (!Array.isArray(conv.memoryNotes)) conv.memoryNotes = [];
+              if (!conv.memoryNotes.includes(ai.memory_note)) {
+                conv.memoryNotes.push(ai.memory_note);
+                if (conv.memoryNotes.length > 6) conv.memoryNotes = conv.memoryNotes.slice(-6);
+              }
+            }
             if (!ai.requires_owner && hasReply) {
               const replyParts = ai.reply_parts.slice(0, 1);
               const delivery = await sendPageReplySequence(psid, replyParts, 'ZEVIAN');
-              if (delivery.complete && tgBot && ADMIN_CHAT_ID) tgBot.sendMessage(ADMIN_CHAT_ID, `💬 Reply (${cls})\n👤 ${name} [${conv.prefs.script} | ${conv.prefs.pronoun}]\n📩 ${debouncedText}\n🤖 ${replyParts.join(' | ')}`).catch(() => {});
+              let secondSentText = '';
+              if (delivery.complete && ai.second_message && !assistantEngine.isGoodbyeMessage(debouncedText)) {
+                callGraph('me/messages', { recipient: { id: psid }, sender_action: 'typing_on' }).catch(() => {});
+                await new Promise(r => setTimeout(r, 1600));
+                const ok2 = await sendPageReply(psid, ai.second_message, 'ZEVIAN');
+                if (ok2) secondSentText = ai.second_message;
+              }
+              if (delivery.complete && tgBot && ADMIN_CHAT_ID) {
+                const replySummary = secondSentText ? `${replyParts[0]}\n↪️ ${secondSentText}` : replyParts[0];
+                tgBot.sendMessage(ADMIN_CHAT_ID, `💬 *ZEVIAN* (${cls})\n👤 ${name} (\`${psid}\`)\n🗣️ ${conv.prefs.script} | ${conv.prefs.pronoun}\n📩 ${debouncedText}\n🤖 ${replySummary}`, {
+                  parse_mode: 'Markdown',
+                  reply_markup: {
+                    inline_keyboard: [[
+                      { text: '🤝 ফ্রেন্ড (তুই)', callback_data: `settag:${psid}:friend` },
+                      { text: '🙂 পরিচিত (তুমি)', callback_data: `settag:${psid}:known` },
+                      { text: '🎩 সম্মান (আপনি)', callback_data: `settag:${psid}:formal` }
+                    ]]
+                  }
+                }).catch(() => {});
+              }
               if (delivery.complete && ai.follow_up) scheduleRelationshipFollowup(psid, conv, ai.follow_up, conv.lastUserAt);
             } else if (ai.requires_owner) {
+              conv.awaitingOwnerHold = true;
+              const isTui = /tui|তুই/i.test(conv.prefs.pronoun);
+              const isTumi = /tumi|তুমি/i.test(conv.prefs.pronoun);
               const holdMsg = conv.prefs.script === 'Banglish (Romanized Bengali)'
-                ? 'Ei bishoyta ektu dekhe tomake janacchi 🙂'
+                ? (isTui ? 'Wait kor, Safi-ke janacchi—reply pele bolbo 🙂' : isTumi ? 'Ektu opekkha koro, ami Safi bhai-ke janacchi InshaAllah 🙂' : 'Ektu opekkha korun, ami Safi bhai-ke janacchi InshaAllah 🙂')
                 : conv.prefs.script === 'English'
-                ? 'Let me check on this and get back to you shortly 🙂'
-                : 'বিষয়টি একটু দেখে তোমাকে জানাচ্ছি 🙂';
+                ? 'I am checking with Safi and will let you know shortly, InshaAllah 🙂'
+                : (isTui ? 'একটু অপেক্ষা কর, আমি সাফিকে জানাচ্ছি ইনশাআল্লাহ 🙂' : isTumi ? 'একটু অপেক্ষা করো, আমি সাফি ভাইকে জানাচ্ছি ইনশাআল্লাহ 🙂' : 'অনুগ্রহ করে একটু অপেক্ষা করুন, আমি সাফি ভাইকে জানিয়ে দিচ্ছি ইনশাআল্লাহ 🙂');
               await sendPageReply(psid, holdMsg, 'ZEVIAN');
               escalate(psid, name, debouncedText, cls, ai.reason || 'Owner approval needed', ai.owner_suggestions || fallbackSuggestions(conv.prefs.script));
             } else {
@@ -890,9 +1017,10 @@ if (BOT_TOKEN) {
     { command: 'snooze', description: 'Reminder পরে দেখানোর জন্য Snooze করুন' },
     { command: 'delete_task', description: 'একটি Reminder archive করুন' },
     { command: 'done', description: 'একটি task সম্পন্ন করুন' },
-    { command: 'tag', description: 'কন্টাক্টের সম্পর্ক ও tone tag করুন' },
+    { command: 'tag', description: 'কন্টাক্ট ট্যাগ (friend/known/wife/formal)' },
     { command: 'untag', description: 'কন্টাক্টের custom tag সরান' },
     { command: 'tags', description: 'Tagged contacts দেখুন' },
+    { command: 'nudge', description: 'চুপ থাকলে ভদ্র খোঁজ-খবর (on/off)' },
     { command: 'help', description: 'কোন কমান্ড দিয়ে কী কাজ হয় তা দেখুন' },
     { command: 'pending', description: 'অপেক্ষমাণ (Pending) প্রশ্নগুলো দেখুন' },
     { command: 'inbox', description: 'সাম্প্রতিক চ্যাট ও ইউজার স্টাইল দেখুন' },
@@ -921,9 +1049,10 @@ if (BOT_TOKEN) {
       reply_markup: {
         inline_keyboard: [
           [{ text: state.ownerPresence === 'online' ? '🌙 অফলাইন করুন' : '🟢 অনলাইন করুন', callback_data: 'presence_toggle' }, { text: '📌 Tasks দেখুন', callback_data: 'show_tasks' }],
-          [{ text: state.config.masterActive ? '⏸️ বট পজ করুন' : '▶️ বট চালু করুন', callback_data: 'toggle' }, { text: '🔔 পেন্ডিং দেখুন', callback_data: 'list_pending' }],
-          [{ text: '📍 আমার স্ট্যাটাস', callback_data: 'show_st' }, { text: '📊 পরিসংখ্যান', callback_data: 'show_an' }],
-          [{ text: '📖 সব কমান্ড দেখুন', callback_data: 'show_help' }, { text: '🧹 মেমোরি ক্লিয়ার', callback_data: 'clear_mem' }]
+          [{ text: state.config.masterActive ? '⏸️ বট পজ করুন' : '▶️ বট চালু করুন', callback_data: 'toggle' }, { text: state.config.idleNudgeEnabled !== false ? '💬 ফলো-আপ: ✅ চালু' : '💬 ফলো-আপ: ⏸️ বন্ধ', callback_data: 'nudge_toggle' }],
+          [{ text: '🔔 পেন্ডিং দেখুন', callback_data: 'list_pending' }, { text: '📍 আমার স্ট্যাটাস', callback_data: 'show_st' }],
+          [{ text: '📊 পরিসংখ্যান', callback_data: 'show_an' }, { text: '📖 সব কমান্ড দেখুন', callback_data: 'show_help' }],
+          [{ text: '🧹 মেমোরি ক্লিয়ার', callback_data: 'clear_mem' }]
         ]
       }
     });
@@ -938,8 +1067,9 @@ if (BOT_TOKEN) {
       `• /offline — আপনি অনলাইনে নেই; ZEVIAN নিজে সামলাবে\n` +
       `• /tasks — Reminders দেখুন; /done TK-201 দিয়ে সম্পন্ন করুন\n` +
       `• /snooze TK-201 1d — পরে দেখান; /delete_task TK-201 — archive\n` +
-      `• /tag PSID wife — কন্টাক্টকে Wife/Partner হিসেবে ট্যাগ করুন\n` +
+      `• /tag PSID friend|known|wife|formal — বন্ধু (তুই), পরিচিত (তুমি), Wife বা সম্মান (আপনি) সেট করুন\n` +
       `• /untag PSID — কাস্টম সম্পর্ক সরান; /tags — ট্যাগ লিস্ট\n` +
+      `• /nudge on বা off — চুপ থাকলে ভদ্র খোঁজ নেওয়া চালু/বন্ধ করুন\n` +
       `• /testgemini — Gemini AI ও Banglish Mirror মোড টেস্ট করুন\n\n` +
       `📍 *Live Owner Status (অটো-এক্সপায়ারি):*\n` +
       `• \`/setstatus আমি বাইরে যাচ্ছি\` — নতুন স্ট্যাটাস সেট করুন (অথবা সরাসরি মেসেজ লিখুন)\n` +
@@ -1015,9 +1145,18 @@ if (BOT_TOKEN) {
   });
   tgBot.onText(/\/tag\s+(\S+)\s+([\s\S]+)/i, (m, match) => {
     if (!isOwner(m.chat.id)) return;
-    const psid = match[1].trim(), raw = match[2].trim(), wife = /^(wife|bou|বউ|স্ত্রী|partner|জান)$/i.test(raw);
-    state.contactProfiles[psid] = { ...getContactProfile(psid), label: wife ? 'Wife / Partner' : raw.slice(0, 40), relationship: wife ? 'wife' : 'custom', affectionate: wife };
-    tgBot.sendMessage(m.chat.id, wife ? '💗 কন্টাক্টটি Wife/Partner হিসেবে ট্যাগ করা হয়েছে। ZEVIAN স্বাভাবিক affectionate tone ব্যবহার করবে; Owner-এর ব্যক্তিগত তথ্য বানিয়ে বলবে না।' : '🏷️ কন্টাক্ট ট্যাগ করা হয়েছে: ' + raw);
+    const psid = match[1].trim(), parsed = assistantEngine.parseTagCommand(match[2].trim());
+    state.contactProfiles[psid] = { ...getContactProfile(psid), ...parsed };
+    if (state.conversations[psid]) state.conversations[psid].prefs.pronoun = assistantEngine.resolveEffectivePronoun('', state.contactProfiles[psid]);
+    tgBot.sendMessage(m.chat.id, `🏷️ কন্টাক্ট ট্যাগ আপডেট হয়েছে: *${parsed.label}*\nএখন থেকে ব্যবহার করবে: *${assistantEngine.resolveEffectivePronoun('', state.contactProfiles[psid])}*`, { parse_mode: 'Markdown' });
+  });
+  tgBot.onText(/\/nudge(?:\s+(on|off))?/i, (m, match) => {
+    if (!isOwner(m.chat.id)) return;
+    const arg = (match[1] || '').toLowerCase();
+    if (arg === 'on') state.config.idleNudgeEnabled = true;
+    else if (arg === 'off') state.config.idleNudgeEnabled = false;
+    else state.config.idleNudgeEnabled = state.config.idleNudgeEnabled === false;
+    tgBot.sendMessage(m.chat.id, state.config.idleNudgeEnabled ? '✅ ভদ্র ফলো-আপ (কেউ চুপ থাকলে ২ মিনিট পর একবার খোঁজ নেওয়া) চালু হয়েছে।' : '⏸️ ভদ্র ফলো-আপ বন্ধ করা হয়েছে।');
   });
   tgBot.onText(/\/untag\s+(\S+)/i, (m, match) => {
     if (!isOwner(m.chat.id)) return;
@@ -1101,6 +1240,15 @@ Render-এ \`FB_PAGE_ACCESS_TOKEN\` হিসেবে নিচের টোক
     if (!isOwner(cid)) return;
     const d = q.data || '';
     if (d === 'toggle') { state.config.masterActive = !state.config.masterActive; sendMenu(cid); }
+    else if (d === 'nudge_toggle') { state.config.idleNudgeEnabled = state.config.idleNudgeEnabled === false; tgBot.sendMessage(cid, state.config.idleNudgeEnabled ? '✅ ভদ্র ফলো-আপ চালু হয়েছে।' : '⏸️ ভদ্র ফলো-আপ বন্ধ হয়েছে।'); sendMenu(cid); }
+    else if (d.startsWith('settag:')) {
+      const [, psid, kind] = d.split(':');
+      const parsed = assistantEngine.parseTagCommand(kind);
+      state.contactProfiles[psid] = { ...getContactProfile(psid), ...parsed };
+      const effectivePronoun = assistantEngine.resolveEffectivePronoun('', state.contactProfiles[psid]);
+      if (state.conversations[psid]) state.conversations[psid].prefs.pronoun = effectivePronoun;
+      tgBot.sendMessage(cid, `🏷️ আপডেট হয়েছে: *${state.conversations[psid]?.senderName || psid}*\n• সম্পর্ক: *${parsed.label}*\n• ভাষা: *${effectivePronoun}*`, { parse_mode: 'Markdown' });
+    }
     else if (d === 'presence_toggle') { state.ownerPresence = state.ownerPresence === 'online' ? 'offline' : 'online'; if (state.ownerPresence === 'online') { const open = state.ownerTasks.filter(t => t.status === 'OPEN'); open.forEach(t => { t.notifiedAt = Date.now(); }); tgBot.sendMessage(cid, '🟢 আপনি Online। Open Reminder: ' + open.length + '\n' + open.slice(0, 15).map(t => t.id + ' — ' + t.title).join('\n')); } else tgBot.sendMessage(cid, '🌙 আপনি Offline। ZEVIAN ব্যক্তিগত প্রশ্নগুলো ভদ্রভাবে সামলাবে।'); sendMenu(cid); }
     else if (d === 'show_tasks') { const open = state.ownerTasks.filter(t => t.status === 'OPEN'); tgBot.sendMessage(cid, open.length ? open.map(t => t.id + ' — ' + t.senderName + ': ' + t.title).join('\n\n') : 'কোনো Open Reminder নেই।'); }
     else if (d === 'show_help') { sendHelp(cid); }
@@ -1169,13 +1317,21 @@ async function bootstrap() {
         for (const key of Object.keys(state)) {
           if (Object.prototype.hasOwnProperty.call(saved, key)) state[key] = saved[key];
         }
-        if (Number(state.config.systemPromptVersion || 0) < 6) {
-          state.config.systemPrompt = SMART_OWNER_SYSTEM_PROMPT;
-          state.config.systemPromptVersion = 6;
-          state.config.assistantName = 'Safi';
-          state.config.ownerDisplayName = 'সাফি';
+        if (Number(state.config.systemPromptVersion || 0) < 7) {
+          state.config.systemPrompt = SMART_ASSISTANT_V7_PROMPT;
+          state.config.systemPromptVersion = 7;
+          state.config.assistantName = 'ZEVIAN';
+          state.config.ownerDisplayName = 'সাফি ভাই';
+          if (typeof state.config.idleNudgeEnabled !== 'boolean') state.config.idleNudgeEnabled = true;
           state.kbItems = (state.kbItems || []).filter(item => item && item.id !== 'kb-1');
-          console.log('[persistence] Upgraded systemPrompt to v6 smart owner persona');
+          if (!state.kbItems.some(item => item && item.id === 'kb-assistant')) {
+            state.kbItems.unshift({ id: 'kb-assistant', question: 'তুমি কে?', answer: 'আমি সাফি ভাইয়ের পার্সোনাল অ্যাসিস্ট্যান্ট ZEVIAN। সাফি ভাই ব্যস্ত বা অফলাইনে থাকলে আমি সাহায্য করি এবং জরুরি কথা তাঁকে পৌঁছে দিই।' });
+          }
+          // Reset legacy untagged conversation pronouns away from accidental 'তুই'
+          for (const [psid, conv] of Object.entries(state.conversations || {})) {
+            if (conv && conv.prefs) conv.prefs.pronoun = assistantEngine.resolveEffectivePronoun('', getContactProfile(psid));
+          }
+          console.log('[persistence] Upgraded systemPrompt to v7 respectful Muslim assistant persona');
         }
         console.log('[persistence] Encrypted owner state restored from PostgreSQL');
       } else {

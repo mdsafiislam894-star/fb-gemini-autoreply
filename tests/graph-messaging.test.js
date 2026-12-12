@@ -264,9 +264,62 @@ test('all emoji and chit-chat replies contain emoji', () => {
 });
 
 
-test('smart owner persona v6 avoids AI self-disclosure and clears legacy bot kb', () => {
+test('smart assistant v7 identifies as Safi assistant, enforces Muslim etiquette & respectful pronoun policy', () => {
   const { state } = require('../server');
-  assert.equal(state.config.systemPromptVersion, 6);
-  assert.match(state.config.systemPrompt, /NEVER say, admit, or imply that you are an AI/);
-  assert.equal(state.kbItems.some(item => item && item.id === 'kb-1'), false);
+  assert.equal(state.config.systemPromptVersion, 7);
+  assert.match(state.config.systemPrompt, /NEVER claim, pretend, or imply that you are Safi himself/);
+  assert.match(state.config.systemPrompt, /আলহামদুলিল্লাহ/);
+  assert.match(state.config.systemPrompt, /আল্লাহ হাফেজ/);
+  assert.equal(state.kbItems.some(item => item && item.id === 'kb-assistant'), true);
+});
+
+test('resolveEffectivePronoun defaults untagged users to respectful আপনি and obeys friend/known tags', () => {
+  const { resolveEffectivePronoun, parseTagCommand } = require('../assistant-engine');
+  // Untagged stranger — even if typing casually — never gets তুই
+  assert.equal(resolveEffectivePronoun('ki koros', null), 'আপনি (respectful)');
+  assert.equal(resolveEffectivePronoun('কেমন আছো', { relationship: 'friend' }), 'আপনি (respectful)');
+
+  const friendProfile = parseTagCommand('friend');
+  assert.equal(resolveEffectivePronoun('hi', friendProfile), 'তুই (friend)');
+
+  const knownProfile = parseTagCommand('known');
+  assert.equal(resolveEffectivePronoun('hi', knownProfile), 'তুমি (friendly)');
+  assert.equal(resolveEffectivePronoun('আপনি কেমন আছেন', knownProfile), 'আপনি (respectful)');
+
+  const formalProfile = parseTagCommand('formal');
+  assert.equal(resolveEffectivePronoun('hi', formalProfile), 'আপনি (respectful)');
+});
+
+test('shouldSendIdleNudge sends at most one non-pushy check-in within 24h and skips goodbyes', () => {
+  const { shouldSendIdleNudge, buildGentleIdleNudge, isGoodbyeMessage } = require('../assistant-engine');
+  const now = Date.now();
+  const activeConv = {
+    lastUserAt: now - 3 * 60 * 1000,
+    lastBotAt: now - 2.5 * 60 * 1000,
+    idleNudgeSentForInboundAt: 0,
+    closedByUser: false,
+    awaitingOwnerHold: false
+  };
+  assert.equal(shouldSendIdleNudge(activeConv, null, now), true);
+
+  // Already sent for this turn -> false
+  assert.equal(shouldSendIdleNudge({ ...activeConv, idleNudgeSentForInboundAt: activeConv.lastUserAt }, null, now), false);
+
+  // Closed by goodbye -> false
+  assert.equal(isGoodbyeMessage('আল্লাহ হাফেজ, পরে কথা হবে'), true);
+  assert.equal(shouldSendIdleNudge({ ...activeConv, closedByUser: true }, null, now), false);
+
+  // Too soon -> false
+  assert.equal(shouldSendIdleNudge({ ...activeConv, lastBotAt: now - 30 * 1000 }, null, now), false);
+
+  // Outside 24h Meta window -> false
+  assert.equal(shouldSendIdleNudge({ ...activeConv, lastUserAt: now - 23.5 * 60 * 60 * 1000 }, null, now), false);
+
+  // All generated idle nudges contain emoji and respectful phrasing
+  for (const script of ['Bengali Script', 'Banglish (Romanized Bengali)', 'English']) {
+    for (const pr of ['আপনি (respectful)', 'তুমি (friendly)', 'তুই (friend)']) {
+      const msg = buildGentleIdleNudge(script, pr, 1);
+      assert.equal(hasEmoji(msg), true, `Idle nudge must contain emoji: ${msg}`);
+    }
+  }
 });
