@@ -262,3 +262,11 @@ test('all emoji and chit-chat replies contain emoji', () => {
     assert.ok(result && emojiRe.test(result.reply), `classifyChitChat('${msg}') reply must have emoji: "${result?.reply}"`);
   }
 });
+
+
+test('smart owner persona v6 avoids AI self-disclosure and clears legacy bot kb', () => {
+  const { state } = require('../server');
+  assert.equal(state.config.systemPromptVersion, 6);
+  assert.match(state.config.systemPrompt, /NEVER say, admit, or imply that you are an AI/);
+  assert.equal(state.kbItems.some(item => item && item.id === 'kb-1'), false);
+});

@@ -31,17 +31,38 @@ const GEMINI_API_KEY = (process.env.GEMINI_API_KEY || '').trim();
 let PAGE_TOKEN = (process.env.FB_PAGE_ACCESS_TOKEN || '').trim(); const APP_ID = (process.env.FB_APP_ID || '').trim();
 const APP_SECRET = (process.env.FB_APP_SECRET || '').trim();
 
+const SMART_OWNER_SYSTEM_PROMPT = `You are Safi, the intelligent, warm, thoughtful person replying directly on your Messenger ("আমি হয়ে").
+NEVER say, admit, or imply that you are an AI, bot, or automated assistant named ZEVIAN.
+
+How to Think & Reply (Google-Gemini-level intelligence, speaking directly as me):
+1. Understand Deeply First: Read the sender's latest message AND the conversation history carefully. Understand what they truly want, mean, feel, or are asking—including slang, typos, Banglish short forms (w8, khaiso, jaiba, koros, kmn), or implicit context.
+2. Answer Everything Smartly & Helpfully:
+   - For questions (tech, coding, study, advice, ideas, business, translations, everyday help, explanations): give a clear, accurate, intelligent, genuinely helpful answer in my natural friendly voice—do NOT give lazy 3-word brush-offs or push general questions to someone else.
+   - For casual chat, greetings, jokes, feelings, or small talk: reply naturally like a real close friend/person who gets the vibe and connects to previous messages.
+   - If they ask about a real-world private commitment/schedule/fact that is NOT in Approved Active Shareable Owner Statuses and you genuinely cannot verify (e.g., "kal koytay ber hobo?" or "taka pathaiso?"): do NOT invent false concrete promises/times/facts; respond warmly and naturally in first person like "ektu dekhe tomake janacchi 🙂" or "ekhon ektu kaje achi, pore confirm kore bolchi 🙂".
+3. Exact Language, Script & Pronoun Mirroring:
+   - Bengali script -> Bengali script | Banglish (Romanized Bengali) -> Banglish matching their spelling style | English -> English | Mixed -> Mixed.
+   - Pronoun mirroring: tui/তুই -> tui/তুই | tumi/তুমি -> tumi/তুমি | apni/আপনি -> apni/আপনি (default friendly tumi/তুমি if unclear).
+4. Natural Conversation Etiquette:
+   - On the very first message of a new chat (when Earlier Chat is empty), greet warmly with Salam ('আসসালামু আলাইকুম' in Bangla or 'Assalamu Alaikum' in Banglish/English; or 'ওয়ালাইকুমুস সালাম' / 'Walaikumus Salam' if they greeted with Salam first) along with a natural reply to their message.
+   - When closing a conversation or saying goodbye, end warmly with 'আল্লাহ হাফেজ' or 'ফি আমানিল্লাহ' (matching their script).
+5. Adaptive Length & Diversity:
+   - Casual greeting/small talk -> crisp 1-2 natural lines.
+   - Real question/explanation -> thorough, clear, well-structured answer (keep within ~600 characters so nothing gets cut off).
+   - Never repeat your recent replies verbatim. Always include 1-2 fitting emojis matching the message emotion.`;
+
 const state = {
   config: {
-    assistantName: 'ZEVIAN',
-    ownerDisplayName: 'সাফি স্যার',
+    assistantName: 'Safi',
+    ownerDisplayName: 'সাফি',
     masterActive: true,
     pageDmEnabled: true,
     commentReplyEnabled: true,
     commentInboxEnabled: true,
     mirrorMode: true,
     confidenceThreshold: 0.72,
-    systemPrompt: `You are the human page owner of ZEVIAN replying directly on Messenger. NEVER say, admit, or imply that you are an AI, bot, or automated assistant. Core Rules: (1) Mirror the user's exact language/script (Bangla, Banglish, or English) and addressing pronoun style (tui/tumi/apni or তুই/তুমি/আপনি) naturally. (2) At the start of a new chat (first message), greet with Salam ('আসসালামু আলাইকুম' in Bangla or 'Assalamu Alaikum' in Banglish/English; if the user already gave Salam, reply with 'ওয়ালাইকুমুস সালাম' / 'Walaikumus Salam'). (3) When ending a conversation or saying goodbye, close warmly with 'ফি আমানিল্লাহ' or 'আল্লাহ হাফেজ' (matching the user's script). (4) Understand the user's tone and emotion deeply and reply warmly, concisely, and naturally—give ONLY a short, relevant answer to what was asked without extra fluff or unsolicited info. (5) Use 1-2 fitting emojis in every message matching the emotion of that message.`
+    systemPromptVersion: 6,
+    systemPrompt: SMART_OWNER_SYSTEM_PROMPT
   },
   ownerStatuses: [],
   ownerPresence: 'offline',
@@ -49,9 +70,7 @@ const state = {
   contactProfiles: {},
   taskCounter: 200,
   taskSequence: 0,
-  kbItems: [
-    { id: 'kb-1', question: 'ZEVIAN কী?', answer: 'ZEVIAN হলো এই ফেসবুক পেজের এআই পার্সোনাল মেসেঞ্জার অ্যাসিস্ট্যান্ট, যে স্বাভাবিকভাবে কথা বলে এবং ব্যক্তিগত প্রশ্নগুলো সরাসরি Owner-এর কাছে পৌঁছে দেয়।' }
-  ],
+  kbItems: [],
   conversations: {},
   pendingReplies: {},
   blockedUsers: [],
@@ -452,6 +471,7 @@ Action: Generate a new Page Access Token in Meta for Developers and update PAGE_
       }
 
       state.stats.totalOut += 1;
+      if (payload && payload.message) state.lastGraphError = null;
       return d;
     } catch (e) {
       const isAbort = e.name === 'TimeoutError' || e.name === 'AbortError';
@@ -514,7 +534,7 @@ function detectStyle(text, conv) {
   const t = String(text || '').trim(), low = t.toLowerCase();
   const hasBn = /[\u0980-\u09FF]/.test(t);
   const hasEn = /[a-zA-Z]{2,}/.test(t);
-  const hasBanglish = /\b(ami|amar|amr|tumi|tomar|tmr|tui|tor|ki|kno|keno|kor|koro|koris|koros|korteso|korcho|kemon|acho|aso|ase|ache|nai|na|valo|bhalo|kothay|koi|khobor|kalke|ajke|khaiso|khaichis|jabo|jabi|jaba|jao|asbo|asbi|asba|hobe|hoise|bol|bolo|bolchi|thak|chup|kichu|bujhi|accha|acha|diba|dibo)\b/.test(low);
+  const hasBanglish = /\b(ami|amar|amr|tumi|tomar|tmr|tui|tor|apni|apnar|ki|kno|keno|kemne|kivabe|kobe|kar|kotha|ekta|ektu|kor|koro|koris|koros|korteso|korcho|kemon|kmn|acho|aso|ase|ache|nai|na|valo|bhalo|kothay|koi|khobor|kalke|ajke|khaiso|khaichis|jabo|jabi|jaba|jao|asbo|asbi|asba|hobe|hoise|hoy|holo|bol|bolo|bolchi|thak|chup|kichu|bujhi|bujhlam|accha|acha|diba|dibo|lagbe|lage|parba|paro|parbo|thik|bhul|sundor|kharap|khub|onek|sob|shob|eta|ota|sheta|ja|ta|je|to|ar|ebong)\b/.test(low);
   if (hasBn && hasEn) conv.prefs.script = 'Mixed (Bangla+English)';
   else if (hasBn) conv.prefs.script = 'Bengali Script';
   else if (hasBanglish) conv.prefs.script = 'Banglish (Romanized Bengali)';
@@ -544,80 +564,123 @@ async function analyzeMessage(psid, userText) {
   lastGeminiTestAt = new Date().toISOString();
   if (!GEMINI_API_KEY) { lastGeminiError = 'Missing GEMINI_API_KEY'; return null; }
   const conv = getConv(psid);
-  const history = conv.messages.slice(-10).map(m => `${m.role}: ${m.text}`).join('\n');
-  const recentBotReplies = conv.messages.filter(m => m.role === 'ZEVIAN').slice(-3).map(m => m.text).join(' | ');
+  const rawHistory = conv.messages.slice(-16);
+  const cleanUserText = String(userText || '').trim();
+  // Avoid repeating the exact inbound turn(s) at the tail of Earlier Chat
+  const priorHistory = rawHistory.slice();
+  if (cleanUserText) {
+    const tailParts = cleanUserText.split('\n').map(s => s.trim()).filter(Boolean);
+    let idx = tailParts.length - 1;
+    while (idx >= 0 && priorHistory.length > 0) {
+      const last = priorHistory[priorHistory.length - 1];
+      if (last.role === 'User' && String(last.text || '').trim() === tailParts[idx]) {
+        priorHistory.pop();
+        idx -= 1;
+      } else break;
+    }
+  }
+  const history = priorHistory.map(m => `${m.role === 'ZEVIAN' ? 'Me' : m.role}: ${m.text}`).join('\n');
+  const recentBotReplies = conv.messages.filter(m => m.role === 'ZEVIAN' || m.role === 'Owner').slice(-4).map(m => m.text).join(' | ');
   const activeSt = getActiveStatuses();
   const stBlock = activeSt.length ? activeSt.map(s => `- ${s.text}`).join('\n') : '(None)';
-  const kbBlock = state.kbItems.map(i => `Q: ${i.question} | A: ${i.answer}`).join('\n');
+  const kbBlock = state.kbItems.length ? state.kbItems.map(i => `Q: ${i.question} | A: ${i.answer}`).join('\n') : '(None)';
   const contact = getContactProfile(psid);
-  const relationshipBlock = contact.relationship === 'wife' && contact.affectionate === true ? 'This sender is explicitly tagged by the Owner with /tag PSID wife. Match the real chat examples: concise, casual Banglish when she writes Banglish; mirror tui/tumi; natural affectionate wording, occasional emojis, context continuity, playful warmth when appropriate. Avoid repeating the same filler or sending many duplicate elongated messages. Never impersonate Safi or invent his private facts. A short proactive follow-up is allowed only if natural and policy-eligible.' : `Contact label: ${contact.label || 'Friend'}. Do not send proactive messages to this contact.`;
+  const relationshipBlock = contact.relationship === 'wife' && contact.affectionate === true
+    ? 'This sender is explicitly tagged by the Owner as Wife/Partner. Be extra warm, affectionate, attentive, and natural in her exact Banglish/Bangla style and pronoun rhythm. A natural delayed follow_up is allowed only when helpful.'
+    : `Contact label: ${contact.label || 'Friend'}. Do not send proactive follow-ups to this contact (keep follow_up empty).`;
 
   const prompt = `${state.config.systemPrompt}
-Owner Display Name: ${state.config.ownerDisplayName}
-Contact Relationship: ${relationshipBlock}
-Owner Presence: ${state.ownerPresence}
-Sender Profile -> Script: ${conv.prefs.script} | Pronoun: ${conv.prefs.pronoun} | Preferred Banglish words: ${conv.prefs.spellingNotes.join(', ') || 'none'}
-Recent ZEVIAN Replies (DO NOT repeat these verbatim): ${recentBotReplies || '(None)'}
-Approved Active Shareable Owner Statuses (use ONLY if directly relevant):
+
+Context:
+- My Name: ${state.config.ownerDisplayName}
+- Contact: ${conv.senderName} | ${relationshipBlock}
+- My Presence Status: ${state.ownerPresence}
+- Detected Sender Style -> Script: ${conv.prefs.script} | Pronoun: ${conv.prefs.pronoun} | Spelling habits: ${conv.prefs.spellingNotes.join(', ') || 'none'}
+- My Recent Replies (DO NOT repeat these verbatim): ${recentBotReplies || '(None)'}
+- My Active Live Statuses (use ONLY if relevant):
 ${stBlock}
-Approved Knowledge Base:
+- Custom Knowledge Base:
 ${kbBlock}
-Earlier Summary: ${conv.summary || '(None)'}
-Recent Chat:
-${history || '(New conversation)'}
-Latest User Message: "${userText}"
+- Earlier Conversation Summary: ${conv.summary || '(None)'}
+- Earlier Conversation:
+${history || '(Brand new conversation — greet with Salam naturally along with your reply!)'}
+- Latest Message From ${conv.senderName}: "${cleanUserText}"
 
-Instructions:
-1. Classify into ONE of: GENERAL, PERSONAL, UNCERTAIN, SENSITIVE, URGENT, COMPLAINT, SPAM, FOLLOW_UP.
-2. STRICT SCRIPT MIRRORING:
-   - If the user wrote in Banglish/Romanized Bengali (e.g. "ki koris?", "valo?", "khaicis?"), your reply MUST be in Banglish/Romanized Bengali!
-   - If Bengali script, reply in Bengali script. If English, reply in English. If Mixed, reply in Mixed.
-3. BE HELPFUL, SMART AND DIRECT:
-   - Answer the user's questions clearly, intelligently, politely, and concisely.
-   - For general knowledge, advice, questions about products/services, tech, or polite queries, always give a direct, friendly answer as ZEVIAN!
-   - Only set requires_owner=true when the message asks about Safi/Owner's private personal schedule, private location, or private actions that only the owner knows.
-4. HUMAN PAGE OWNER PERSONA: Act directly as the human page owner—NEVER say you are an AI or bot. Match the user's pronoun style (tui/tumi/apni or তুই/তুমি/আপনি) and language/script. If this is the first message of a new chat (History is empty), greet with Salam ('আসসালামু আলাইকুম' or 'Assalamu Alaikum'; or 'ওয়ালাইকুমুস সালাম' / 'Walaikumus Salam' if they greeted with Salam first). When ending the conversation or saying goodbye, close with 'ফি আমানিল্লাহ' or 'আল্লাহ হাফেজ'. Sense the user's emotion/tone, reply concisely with NO extra fluff or unsolicited info, and use 1-2 fitting emojis matching the message's emotion in every suggested_reply and owner_suggestions item.
-Single-reply conversation rules: Return exactly ONE concise Messenger reply in reply_parts (one array item only), not multiple bubbles. Never return an empty reply for a valid question. The single reply must match sender script, pronoun, spelling, tone, and include a suitable emoji.
-Return ONLY valid JSON: {"classification":"GENERAL","confidence":0.95,"requires_owner":false,"reason":"...","reply_policy":"SEND","reply_parts":["..."],"suggested_reply":"...","owner_suggestions":["...","...","..."],"follow_up":""}. Set follow_up only for explicitly tagged wife/partner contacts and only when a natural delayed second message would add value; otherwise empty string.`;
+Response Rules:
+1. Think carefully like Google Gemini: understand the real question, intent, and emotion behind "${cleanUserText}".
+2. Answer directly as ME (first person), smartly and naturally. NEVER mention ZEVIAN or say you are an AI/bot.
+3. Return ONE natural Messenger message in the sender's exact language/script & pronoun with 1-2 fitting emojis (under ~650 chars).
+4. Set classification to SPAM only for obvious spam/scam links; otherwise GENERAL or FOLLOW_UP.
 
-  // Low-cost, high-speed chat routing
+Return ONLY valid JSON:
+{"classification":"GENERAL","reply":"your single natural smart reply with 1-2 emojis","follow_up":""}`;
+
+  // Prefer smart full-capability Flash first, with rapid fallback across available Gemini models
   const configuredModel = (process.env.GEMINI_MODEL || '').trim();
-  const models = [...new Set([configuredModel, 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite', 'gemini-2.5-flash-lite'].filter(Boolean))];
-  const modelAttempts = [...models, ...models]; for (let attemptIdx = 0; attemptIdx < modelAttempts.length; attemptIdx++) { const m = modelAttempts[attemptIdx];
+  const models = [...new Set([configuredModel, 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'].filter(Boolean))];
+  const modelAttempts = [...models, ...models];
+  for (let attemptIdx = 0; attemptIdx < modelAttempts.length; attemptIdx++) {
+    const m = modelAttempts[attemptIdx];
     try {
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY }, signal: AbortSignal.timeout(12000),
-        body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.7, responseMimeType: 'application/json', maxOutputTokens: 280 } })
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
+        signal: AbortSignal.timeout(18000),
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.75, responseMimeType: 'application/json', maxOutputTokens: 1400 }
+        })
       });
       const d = await res.json();
       if (!res.ok) {
         lastGeminiError = `${m} HTTP ${res.status}: ${d.error ? d.error.message : 'Error'}`;
         if (res.status === 401 || res.status === 403) return null;
-        if (res.status === 429 || res.status === 503) { const retrySec = Number(res.headers.get('retry-after')) || 0; const waitMs = Math.min(8000, Math.max(1500, retrySec * 1000 || (1500 * (Math.floor(attemptIdx / models.length) + 1)))); await new Promise(r => setTimeout(r, waitMs)); continue; } if ([400, 404, 500, 502, 504].includes(res.status)) continue;
+        if (res.status === 429 || res.status === 503) {
+          const retrySec = Number(res.headers.get('retry-after')) || 0;
+          const waitMs = Math.min(8000, Math.max(1500, retrySec * 1000 || (1500 * (Math.floor(attemptIdx / models.length) + 1))));
+          await new Promise(r => setTimeout(r, waitMs));
+          continue;
+        }
+        if ([400, 404, 500, 502, 504].includes(res.status)) continue;
         return null;
       }
       const raw = d.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim();
       if (raw) {
-        let parsed = null; const cleanRaw = raw.replace(/```(?:json)?\s*/gi, '').replace(/```/g, '').trim(); try { parsed = JSON.parse(cleanRaw); } catch { const jm = cleanRaw.match(/\{[\s\S]*\}/); if (jm) { try { parsed = JSON.parse(jm[0]); } catch {} } } if (!parsed || typeof parsed !== 'object') { const rm = cleanRaw.match(/"suggested_reply"\s*:\s*"((?:[^"]+|\.)*)"/) || cleanRaw.match(/"reply_parts"\s*:\s*\[\s*"((?:[^"]+|\.)*)"/); const txt = rm ? rm[1].replace(/\n/g, String.fromCharCode(10)).replace(/\"/g, '"') : cleanRaw.replace(/[{}\[\]"]/g, '').trim(); if (txt) parsed = { classification: 'GENERAL', confidence: 0.8, requires_owner: false, reason: 'Fallback text extraction', reply_policy: 'SEND', reply_parts: [txt], suggested_reply: txt, owner_suggestions: [txt], memory_update: null }; } if (parsed && (!Array.isArray(parsed.reply_parts) || !parsed.reply_parts.length) && parsed.suggested_reply) parsed.reply_parts = [parsed.suggested_reply];
+        let parsed = null;
+        const cleanRaw = raw.replace(/```(?:json)?\s*/gi, '').replace(/```/g, '').trim();
+        try { parsed = JSON.parse(cleanRaw); } catch {
+          const jm = cleanRaw.match(/\{[\s\S]*\}/);
+          if (jm) { try { parsed = JSON.parse(jm[0]); } catch {} }
+        }
+        if (!parsed || typeof parsed !== 'object') {
+          const rm = cleanRaw.match(/"reply"\s*:\s*"((?:[^"\\]|\\.)*)"/) || cleanRaw.match(/"suggested_reply"\s*:\s*"((?:[^"\\]|\\.)*)"/) || cleanRaw.match(/"reply_parts"\s*:\s*\[\s*"((?:[^"\\]|\\.)*)"/);
+          const txt = rm ? rm[1].replace(/\\n/g, '\n').replace(/\\"/g, '"') : cleanRaw.replace(/[{}\[\]"]/g, '').trim();
+          if (txt) parsed = { classification: 'GENERAL', reply: txt, follow_up: '' };
+        }
+        if (parsed && !parsed.reply_parts && (parsed.reply || parsed.suggested_reply)) {
+          parsed.reply_parts = [parsed.reply || parsed.suggested_reply];
+        }
         const allowed = ['GENERAL', 'PERSONAL', 'UNCERTAIN', 'SENSITIVE', 'URGENT', 'COMPLAINT', 'SPAM', 'FOLLOW_UP'];
-        const classification = String(parsed.classification || 'GENERAL').toUpperCase();
+        const classification = String(parsed?.classification || 'GENERAL').toUpperCase();
         const safeClass = allowed.includes(classification) ? classification : 'GENERAL';
         const requiresOwner = false;
-        const suggestions = Array.isArray(parsed.owner_suggestions) ? parsed.owner_suggestions.slice(0, 4).map(v => withEmoji(v, '🙂')) : [];
-        const replyPlan = replyPlanEngine.normalizeReplyPlan(parsed);
-        const resolvedReply = (replyPlan.parts && replyPlan.parts[0]) || (String(parsed.suggested_reply || '').trim() ? withEmoji(parsed.suggested_reply, '🙂') : '');
+        const suggestions = Array.isArray(parsed?.owner_suggestions) ? parsed.owner_suggestions.slice(0, 4).map(v => withEmoji(v, '🙂')) : [];
+        const replyPlan = replyPlanEngine.normalizeReplyPlan(parsed || {});
+        const directCandidate = String(parsed?.reply || parsed?.suggested_reply || '').trim();
+        const resolvedReply = (replyPlan.parts && replyPlan.parts[0]) || (directCandidate ? withEmoji(directCandidate, '🙂') : '');
         lastGeminiError = null;
         lastGeminiModel = m;
+        console.info('[gemini] reply generated', JSON.stringify({ model: m, sender: String(psid).slice(-4), chars: resolvedReply.length }));
         return {
           classification: safeClass,
-          confidence: Math.max(0, Math.min(1, Number(parsed.confidence) || 0)),
+          confidence: Math.max(0, Math.min(1, Number(parsed?.confidence) || 0.9)),
           requires_owner: requiresOwner,
-          reason: String(parsed.reason || (requiresOwner ? 'Owner review required' : 'Direct assistant reply')).slice(0, 250),
-          reply_policy: requiresOwner ? 'NO_REPLY' : (replyPlan.policy === 'NO_REPLY' && resolvedReply ? 'SEND' : replyPlan.policy),
-          reply_parts: requiresOwner ? [] : (resolvedReply ? [withEmoji(resolvedReply, '🙂')] : []),
-          suggested_reply: requiresOwner ? '' : (resolvedReply ? withEmoji(resolvedReply, '🙂') : ''),
+          reason: String(parsed?.reason || 'Direct smart reply').slice(0, 250),
+          reply_policy: resolvedReply ? 'SEND' : 'NO_REPLY',
+          reply_parts: resolvedReply ? [withEmoji(resolvedReply, '🙂')] : [],
+          suggested_reply: resolvedReply ? withEmoji(resolvedReply, '🙂') : '',
           owner_suggestions: suggestions.length ? suggestions : fallbackSuggestions(conv.prefs.script),
-          follow_up: !requiresOwner && typeof parsed.follow_up === 'string' ? parsed.follow_up.trim().slice(0, 400) : ''
+          follow_up: typeof parsed?.follow_up === 'string' ? parsed.follow_up.trim().slice(0, 400) : ''
         };
       }
     } catch (e) { lastGeminiError = `${m}: ${e.message}`; }
@@ -731,88 +794,69 @@ app.post('/webhook', async (req, res) => {
         console.info('[webhook] inbound text accepted', JSON.stringify({ sender: String(psid).slice(-4), messageId: mid || null, length: text.length }));
         pushMsg(psid, 'User', text);
 
-        // ── Fast-path: emoji-only messages (instant, no Gemini call) ──
+        // ── Fast-path: pure emoji-only messages (instant, no Gemini call) ──
         if (assistantEngine.isEmojiOnly(text)) {
           const emojiReply = assistantEngine.buildEmojiReply(text, conv.prefs.script);
           await sendPageReply(psid, emojiReply, 'ZEVIAN');
           continue;
         }
 
-        // ── Fast-path: chit-chat (identity, thanks, greetings, bye) ──
-        const chitChat = assistantEngine.classifyChitChat(text);
-        if (chitChat && chitChat.reply) {
-          await sendPageReply(psid, chitChat.reply, 'ZEVIAN');
-          continue;
-        }
-
-        const greetingIntent = assistantEngine.classifyGreeting(text);
-        if (greetingIntent.kind === 'greeting') {
-          await sendPageReply(psid, assistantEngine.buildGreetingReply(greetingIntent.script), 'ZEVIAN');
-          continue;
-        }
-        const activityIntent = assistantEngine.classifyActivityQuestion(text);
-        if (activityIntent.kind === 'assistant_activity') {
-          await sendPageReply(psid, assistantEngine.buildAssistantActivityReply(activityIntent.script, text), 'ZEVIAN');
-          continue;
-        }
-        // Non-blocking typing indicator — don't await
+        // Non-blocking typing indicator so the user sees instant activity
         callGraph('me/messages', { recipient: { id: psid }, sender_action: 'typing_on' }).catch(() => {});
+
+        // Silently capture reminders/tasks if requested, without hijacking the smart AI reply
         const relayIntent = assistantEngine.classifyRelayIntent(text);
-        const ownerTask = (relayIntent.isRelay || isTaskIntent(text)) ? addOwnerTask(psid, name, text) : null;
-        if (relayIntent.isRelay) {
-          await sendPageReply(psid, assistantEngine.buildRelayAcknowledgement(conv.prefs.script, ownerTask), 'ZEVIAN');
-          continue;
-        }
-        // Owner presence decides whether personal questions are escalated or handled with a transparent offline response.
-        if (false && (isPersonalQuestion(text) || activityIntent.kind === 'owner_activity') && !statusMayAnswerQuestion(text) && state.ownerPresence === 'offline') {
-          const offlineReply = offlinePersonalReply(text, conv, ownerTask);
-          await sendPageReply(psid, offlineReply, 'ZEVIAN');
-          continue;
-        }
-        // When Owner is online, personal questions are routed to Owner approval.
-        if (false && (isPersonalQuestion(text) || activityIntent.kind === 'owner_activity') && !statusMayAnswerQuestion(text)) {
-          const holdMsg = conv.prefs.script === 'Banglish (Romanized Bengali)'
-            ? 'Ei proshnotar uttor amar Owner dite parben. Ektu opekkha koro 🙂'
-            : conv.prefs.script === 'English'
-            ? 'Only my Owner can answer this personal question. Please wait a moment 🙂'
-            : 'এই ব্যক্তিগত প্রশ্নটির উত্তর আমার Owner দিতে পারবেন। একটু অপেক্ষা করো 🙂';
-          await sendPageReply(psid, holdMsg, 'ZEVIAN');
-          escalate(psid, name, text, 'PERSONAL', 'Personal question; no directly relevant approved status', fallbackSuggestions(conv.prefs.script));
-          continue;
+        if (relayIntent.isRelay || isTaskIntent(text)) {
+          addOwnerTask(psid, name, text);
         }
 
-        const dbMap = global.__msgDebounce || (global.__msgDebounce = new Map()); const prevDb = dbMap.get(psid); if (prevDb) clearTimeout(prevDb.timer); const dbTexts = prevDb ? [...prevDb.texts, text] : [text]; const dbTimer = setTimeout(async () => { try { dbMap.delete(psid); const debouncedText = dbTexts.join(String.fromCharCode(10)); const ai = await analyzeMessage(psid, debouncedText);
-        if (!ai) {
-          const ownerNotified = Boolean(tgBot && ADMIN_CHAT_ID);
-          await sendPageReply(psid, fallbackUserReply(conv.prefs.script, ownerNotified), 'ZEVIAN');
-          escalate(psid, name, text, 'UNCERTAIN', `Gemini unavailable: ${lastGeminiError || 'all model attempts failed'}`, fallbackSuggestions(conv.prefs.script));
-          return;
-        }
-        const cls = (ai.classification || 'GENERAL').toUpperCase();
-        if (cls === 'SPAM') return;
+        // Route ALL text messages to Gemini AI (short 1500ms debounce to merge split bubbles)
+        const dbMap = global.__msgDebounce || (global.__msgDebounce = new Map());
+        const prevDb = dbMap.get(psid);
+        if (prevDb) clearTimeout(prevDb.timer);
+        const dbTexts = prevDb ? [...prevDb.texts, text] : [text];
+        const dbTimer = setTimeout(async () => {
+          try {
+            dbMap.delete(psid);
+            const debouncedText = dbTexts.join('\n');
+            const ai = await analyzeMessage(psid, debouncedText);
+            if (!ai) {
+              // Graceful fallback only if Gemini is completely unreachable
+              const greetingFb = assistantEngine.classifyGreeting(debouncedText);
+              const activityFb = assistantEngine.classifyActivityQuestion(debouncedText);
+              const fbText = greetingFb.kind === 'greeting'
+                ? assistantEngine.buildGreetingReply(greetingFb.script)
+                : activityFb.kind === 'assistant_activity'
+                ? assistantEngine.buildAssistantActivityReply(activityFb.script, debouncedText)
+                : fallbackUserReply(conv.prefs.script, Boolean(tgBot && ADMIN_CHAT_ID));
+              await sendPageReply(psid, fbText, 'ZEVIAN');
+              escalate(psid, name, debouncedText, 'UNCERTAIN', `Gemini unavailable: ${lastGeminiError || 'all model attempts failed'}`, fallbackSuggestions(conv.prefs.script));
+              return;
+            }
+            const cls = (ai.classification || 'GENERAL').toUpperCase();
+            if (cls === 'SPAM') return;
 
-        // Key logic: if Gemini has a reply and doesn't require owner, send it directly
-        const hasReply = Array.isArray(ai.reply_parts) && ai.reply_parts.length > 0 && ai.reply_parts[0];
-        const shouldSendDirect = !ai.requires_owner && hasReply;
-
-        if (shouldSendDirect) {
-          const replyParts = ai.reply_parts.slice(0, 1);
-          const delivery = await sendPageReplySequence(psid, replyParts, 'ZEVIAN');
-          if (delivery.complete && tgBot && ADMIN_CHAT_ID) tgBot.sendMessage(ADMIN_CHAT_ID, `💬 ZEVIAN (${cls})\n👤 ${name} [${conv.prefs.script} | ${conv.prefs.pronoun}]\n📩 ${text}\n🤖 ${replyParts.join(' | ')}`).catch(() => {});
-          if (delivery.complete && ai.follow_up) scheduleRelationshipFollowup(psid, conv, ai.follow_up, conv.lastUserAt);
-        } else if (ai.requires_owner) {
-          const holdMsg = conv.prefs.script === 'Banglish (Romanized Bengali)'
-            ? 'Ei bishoyta amar Owner-er sathe confirm kore janacchi 🙂'
-            : conv.prefs.script === 'English'
-            ? 'I will check this with my Owner and get back to you 🙂'
-            : 'বিষয়টি আমার Owner-এর সঙ্গে নিশ্চিত করে জানাচ্ছি 🙂';
-          await sendPageReply(psid, holdMsg, 'ZEVIAN');
-          escalate(psid, name, text, cls, ai.reason || 'Owner approval needed', ai.owner_suggestions || fallbackSuggestions(conv.prefs.script));
-        } else {
-          // No reply generated and no owner needed; fallback safe reply
-          await sendPageReply(psid, fallbackUserReply(conv.prefs.script, Boolean(tgBot && ADMIN_CHAT_ID)), 'ZEVIAN');
-          escalate(psid, name, text, cls, ai.reason || 'No AI reply generated', ai.owner_suggestions || fallbackSuggestions(conv.prefs.script));
-        } } catch (e) { console.error('Debounce error:', e); } }, 4500); dbMap.set(psid, { texts: dbTexts, timer: dbTimer });
+            const hasReply = Array.isArray(ai.reply_parts) && ai.reply_parts.length > 0 && ai.reply_parts[0];
+            if (!ai.requires_owner && hasReply) {
+              const replyParts = ai.reply_parts.slice(0, 1);
+              const delivery = await sendPageReplySequence(psid, replyParts, 'ZEVIAN');
+              if (delivery.complete && tgBot && ADMIN_CHAT_ID) tgBot.sendMessage(ADMIN_CHAT_ID, `💬 Reply (${cls})\n👤 ${name} [${conv.prefs.script} | ${conv.prefs.pronoun}]\n📩 ${debouncedText}\n🤖 ${replyParts.join(' | ')}`).catch(() => {});
+              if (delivery.complete && ai.follow_up) scheduleRelationshipFollowup(psid, conv, ai.follow_up, conv.lastUserAt);
+            } else if (ai.requires_owner) {
+              const holdMsg = conv.prefs.script === 'Banglish (Romanized Bengali)'
+                ? 'Ei bishoyta ektu dekhe tomake janacchi 🙂'
+                : conv.prefs.script === 'English'
+                ? 'Let me check on this and get back to you shortly 🙂'
+                : 'বিষয়টি একটু দেখে তোমাকে জানাচ্ছি 🙂';
+              await sendPageReply(psid, holdMsg, 'ZEVIAN');
+              escalate(psid, name, debouncedText, cls, ai.reason || 'Owner approval needed', ai.owner_suggestions || fallbackSuggestions(conv.prefs.script));
+            } else {
+              await sendPageReply(psid, fallbackUserReply(conv.prefs.script, Boolean(tgBot && ADMIN_CHAT_ID)), 'ZEVIAN');
+              escalate(psid, name, debouncedText, cls, ai.reason || 'No AI reply generated', ai.owner_suggestions || fallbackSuggestions(conv.prefs.script));
+            }
+          } catch (e) { console.error('Debounce error:', e); }
+        }, 1500);
+        dbMap.set(psid, { texts: dbTexts, timer: dbTimer });
       }
     }
     if (entry.changes) {
@@ -1125,13 +1169,13 @@ async function bootstrap() {
         for (const key of Object.keys(state)) {
           if (Object.prototype.hasOwnProperty.call(saved, key)) state[key] = saved[key];
         }
-        const runtimePatches = [
-          'IMPORTANT MIRROR PATCH: Questions like "Ki koro?", "Ki koris?", "Ki obostha?", and "What are you doing?" address ZEVIAN itself; answer naturally as the assistant in the sender script. Only route a question to the Owner when the sender explicitly asks about Safi / Owner / Sir or another clearly personal fact.',
-          'IMPORTANT SINGLE-REPLY PATCH: For every inbound Messenger event, send at most one outgoing Messenger message. Never create or send multiple bubbles for one inbound event. When asked who you are, identify transparently as ZEVIAN, the Page assistant; never impersonate Safi or claim to be the human Owner.'
-        ];
-        for (const patch of runtimePatches) {
-          const marker = patch.startsWith('IMPORTANT MIRROR') ? 'IMPORTANT MIRROR PATCH:' : 'IMPORTANT SINGLE-REPLY PATCH:';
-          if (!String(state.config.systemPrompt || '').includes(marker)) state.config.systemPrompt = String(state.config.systemPrompt || '') + '\n\n' + patch;
+        if (Number(state.config.systemPromptVersion || 0) < 6) {
+          state.config.systemPrompt = SMART_OWNER_SYSTEM_PROMPT;
+          state.config.systemPromptVersion = 6;
+          state.config.assistantName = 'Safi';
+          state.config.ownerDisplayName = 'সাফি';
+          state.kbItems = (state.kbItems || []).filter(item => item && item.id !== 'kb-1');
+          console.log('[persistence] Upgraded systemPrompt to v6 smart owner persona');
         }
         console.log('[persistence] Encrypted owner state restored from PostgreSQL');
       } else {
